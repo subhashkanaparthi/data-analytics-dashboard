@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Data Analytics Dashboard — Portfolio</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;background:#0f172a;color:#e2e8f0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1rem}
+.card{background:#1e293b;border-radius:12px;padding:1rem}.kpi{font-size:1.6rem;font-weight:700}
+small{color:#94a3b8}</style></head><body>
+<h1>Sales Analytics Dashboard</h1>
+<p><small>Portfolio project by Manu Subhash Kanaparthi · synthetic sample data, not real company data</small></p>
+<div class="grid" id="kpis"></div>
+<div class="grid">
+ <div class="card"><h3>Revenue by Month</h3><canvas id="month"></canvas></div>
+ <div class="card"><h3>Revenue by Category</h3><canvas id="cat"></canvas></div>
+ <div class="card"><h3>Profit by Category</h3><canvas id="profit"></canvas></div>
+ <div class="card"><h3>Revenue by Region</h3><canvas id="region"></canvas></div>
+</div>
+<div class="card"><h3>Insights</h3><ul id="insights"></ul></div>
+<script>
+const colors=['#38bdf8','#34d399','#fbbf24','#f472b6','#a78bfa','#fb7185'];
+async function load(){
+ const k=await (await fetch('/api/kpis')).json();
+ document.getElementById('kpis').innerHTML=
+  [['Revenue',k.revenue],['Orders',k.orders],['Avg Order Value',k.avg_order_value],
+   ['Profit Margin %',k.profit_margin_pct],['Customers',k.customers]]
+  .map(([n,v])=>`<div class="card"><small>${n}</small><div class="kpi">${Number(v).toLocaleString()}</div></div>`).join('');
+ const d=await (await fetch('/api/charts')).json();
+ const mk=(id,type,s)=>new Chart(document.getElementById(id),{type,
+   data:{labels:s.labels,datasets:[{data:s.values,backgroundColor:colors,borderColor:colors[0],fill:false,tension:.3}]},
+   options:{plugins:{legend:{display:type==='doughnut'}}}});
+ mk('month','line',d.revenue_by_month); mk('cat','doughnut',d.revenue_by_category);
+ mk('profit','bar',d.profit_by_category); mk('region','bar',d.revenue_by_region);
+ const ins=await (await fetch('/api/insights')).json();
+ document.getElementById('insights').innerHTML=ins.insights.map(i=>`<li>${i}</li>`).join('');
+}
+load();
+</script></body></html>
